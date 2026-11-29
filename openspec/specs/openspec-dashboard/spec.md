@@ -33,6 +33,13 @@ The dashboard SHALL show current specifications, active changes, and archived ch
 - **THEN** the Tasks page SHALL show the completed and total task counts for the change and display each task's state in the rendered list
 - **AND** the project overview SHALL include those tasks in its aggregate progress count
 
+#### Scenario: Filter a change's tasks by status
+- **WHEN** the user opens an active or archived change's Tasks page
+- **THEN** All SHALL be selected by default, with Completed and Pending available as filter options
+- **AND** selecting a filter SHALL show tasks with the matching status without changing the overall progress counts
+- **AND** a non-matching parent MAY remain as unmarked context for a matching subtask
+- **AND** the page SHALL show an empty-state message if no tasks match the selected filter
+
 #### Scenario: Review a newly initialized project
 - **WHEN** an OpenSpec project has no specifications, active changes, or archives yet
 - **THEN** the dashboard SHALL show readable empty states for the corresponding sections
@@ -186,6 +193,7 @@ The Delta specs link SHALL open an index page for the current change. The index 
 #### Scenario: Open the delta specs index
 - **WHEN** the user follows Delta specs in a change that has delta specs
 - **THEN** the index SHALL show a link to each delta spec belonging to that change, including when it has only one
+- **AND** each link SHALL use the Markdown file's containing directory name as its label
 - **AND** following an entry SHALL open that individual delta spec page
 
 #### Scenario: Return to the index from a delta spec
