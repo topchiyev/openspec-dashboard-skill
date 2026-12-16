@@ -17,6 +17,13 @@ function overviewList(items) {
   return items.length ? `<ul class="document-list overview-link">${items.join('\n')}</ul>` : '';
 }
 
+function archiveSection(title, items, emptyText) {
+  return `<details class="archive-section" data-archive-section>
+    <summary>${title}</summary>
+    <template>${escapeHtml(overviewList(items) || `<p class="empty">${emptyText}</p>`)}</template>
+  </details>`;
+}
+
 function groupId(path) {
   return `group-${Buffer.from(path).toString('base64url')}`;
 }
@@ -84,18 +91,22 @@ function changeNavigation(change, pageId, sectionId = pageId) {
     </template>`;
 }
 
-function pageMarkup({ id, title, path, navigation = '', controls = '', content }) {
-  const escapedPath = path && escapeHtml(path);
-  return `
-    <article class="document-view" id="${id}" data-document${escapedPath ? ` data-path="${escapedPath}"` : ''}
-      hidden tabindex="-1" aria-label="${escapeHtml(title)}">
+function pageMarkup({ id, title, path, navigation = '', controls = '', content, archived }) {
+  const pathAttribute = path ? ` data-path="${escapeHtml(path)}"` : '';
+  const label = escapeHtml(title);
+  const page = `<article class="document-view" id="${id}" data-document${pathAttribute}
+      hidden tabindex="-1" aria-label="${label}">
       ${navigation}
-      ${escapedPath ? `<header class="document-header">
-        <p class="document-location">${escapedPath}</p>
+      ${path ? `<header class="document-header">
+        <p class="document-location">${escapeHtml(path)}</p>
         ${controls}
       </header>` : ''}
       <div class="markdown">${content}</div>
     </article>`;
+  // Store archived pages as text so the standalone file can defer parsing their markup.
+  return archived
+    ? `<template data-archive-page="${id}"${pathAttribute} data-title="${label}">${escapeHtml(page)}</template>`
+    : page;
 }
 
 function changeLandingPages(change) {
@@ -104,6 +115,7 @@ function changeLandingPages(change) {
     pages.push(pageMarkup({
       id: change.proposalId,
       title: 'Proposal',
+      archived: change.archived,
       navigation: changeNavigation(change, change.proposalId),
       content: '<h1>Proposal</h1><p>No proposal is available for this change.</p>'
     }));
@@ -112,6 +124,7 @@ function changeLandingPages(change) {
     pages.push(pageMarkup({
       id: change.deltaId,
       title: 'Delta specs',
+      archived: change.archived,
       navigation: changeNavigation(change, change.deltaId),
       content: `<h1>Delta specs</h1><ul class="delta-spec-list">${change.deltaSpecs.map(spec =>
         linkItem({ id: spec.id, title: posix.basename(posix.dirname(spec.path)) })
@@ -132,7 +145,7 @@ export function renderDashboard(project, source) {
     return document;
   }
 
-  function addChange(group) {
+  function addChange(group, archived = false) {
     const id = groupId(group.path);
     const changeDocuments = group.documents.map(addDocument);
     const proposalPath = `${group.path}/proposal.md`;
@@ -151,8 +164,8 @@ export function renderDashboard(project, source) {
     ].filter(link => link.id);
     const created = creationDate(group.metadata);
     const lastActivity = group.lastModified ?? (created ? Date.parse(created) : undefined);
-    const change = { id, name: group.name, proposal, proposalId, tasks, deltaId, deltaSpecs, links, created, lastActivity };
-    groups.set(group.path, id);
+    const change = { id, name: group.name, proposal, proposalId, tasks, deltaId, deltaSpecs, links, created, lastActivity, archived };
+    groups.set(group.path, archived ? proposalId : id);
     if (deltaId) groups.set(deltaPath, deltaId);
     for (const document of changeDocuments) changeByDocument.set(document, change);
     return change;
@@ -168,8 +181,8 @@ export function renderDashboard(project, source) {
       specificationLinks.push(linkItem(addDocument(document), index === 0 ? id : undefined));
     }
   }
-  const changes = source.changes.map(addChange).sort(compareActiveChanges);
-  const archives = source.archives.map(addChange);
+  const changes = source.changes.map(group => addChange(group)).sort(compareActiveChanges);
+  const archives = source.archives.map(group => addChange(group, true));
   const outputPath = relative(project.root, project.output).split(sep).join('/');
   const projectName = escapeHtml(project.name);
 
@@ -183,12 +196,20 @@ export function renderDashboard(project, source) {
       : '';
     return changeLink(change, taskProgress(change.tasks, `Tasks complete for ${change.name}`) + created);
   });
+  const archiveSections = archives.length && [
+    archiveSection('Archived proposals', archives.map(change => linkItem({ id: change.proposalId, title: change.name })), 'No archived proposals.'),
+    archiveSection('Archived tasks', archives.filter(change => change.tasks).map(change =>
+      linkItem({ id: change.tasks.id, title: change.name })), 'No archived tasks.'),
+    archiveSection('Archived delta specs', archives.filter(change => change.deltaId).map(change =>
+      linkItem({ id: change.deltaId, title: change.name })), 'No archived delta specs.')
+  ].join('\n');
   const documentViews = Array.from(documents.values(), document => {
     const change = changeByDocument.get(document);
     const sectionId = change?.deltaSpecs.includes(document) ? change.deltaId : document.id;
     const heading = document.headings.size ? '' : `<h1>${escapeHtml(document.title)}</h1>`;
     return pageMarkup({
       ...document,
+      archived: change?.archived,
       navigation: change ? changeNavigation(change, document.id, sectionId) : '',
       controls: change?.tasks === document ? taskProgress(document) + taskFilter(document.id) : '',
       content: heading + renderDocument(document, documents, groups, outputPath)
@@ -249,8 +270,7 @@ export function renderDashboard(project, source) {
           overviewList(activeChangeLinks), 'No active changes.')}
         ${section('specifications', 'Specifications',
           overviewList(specificationLinks), 'No specification documents.')}
-        ${section('archive', 'Archived changes',
-          overviewList(archives.map(change => changeLink(change))), 'No archived changes.')}
+        ${section('archive', 'Archived changes', archiveSections, 'No archived changes.')}
       </div>
     </div>
     ${[...documentViews, ...landingPages].join('\n')}
