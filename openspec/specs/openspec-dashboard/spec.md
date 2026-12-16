@@ -52,16 +52,12 @@ The dashboard SHALL provide a clear visual hierarchy and readable layouts on des
 - **THEN** each change name SHALL link to its Proposal page
 - **AND** each entry SHALL show the completed and total task counts beside its link, or a message when it has no tasks
 
-#### Scenario: Browse archived changes on demand
-- **WHEN** the user opens the overview for a project with archived changes
-- **THEN** the archived proposals, tasks, and delta specs sections SHALL start collapsed, without their lists or document bodies in the live page
-- **AND** first expanding a section SHALL load its list of linked change names without loading the document bodies
-- **AND** following an archived document link, including a search result or direct fragment link, SHALL load the requested page without requiring network access
-
-#### Scenario: Open a specification from the overview
-- **WHEN** the user views the Specifications section
-- **THEN** each entry SHALL contain only the specification name as a link
-- **AND** following that link SHALL open the specification page
+#### Scenario: Browse archived tasks and living specs on demand
+- **WHEN** the user opens the overview
+- **THEN** the Archived tasks and Specs sections SHALL start collapsed, without their lists or document bodies in the live page
+- **AND** first expanding Archived tasks SHALL load one link per archived change, each opening the Proposal page with navigation to the available change documents
+- **AND** first expanding Specs SHALL load links to living specifications only, excluding change delta specs
+- **AND** the dashboard SHALL load each deferred document when requested, including from search or a direct fragment link, without requiring network access
 
 #### Scenario: Find a document from the dashboard
 - **WHEN** the user enters text matching a specification or change document's title or path
