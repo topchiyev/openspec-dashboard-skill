@@ -7,7 +7,7 @@ Give users a portable, readable overview of a project's OpenSpec documents and t
 ## Requirements
 
 ### Requirement: Generate a dashboard for the selected project
-The skill SHALL read the selected project's `openspec/` directory and generate a standalone HTML file. It SHALL use the configured repository output path, with `openspec/dashboard.html` as the default.
+When an offline export is requested, the skill SHALL read the selected project's `openspec/` directory and generate a standalone HTML file. It SHALL use the configured repository output path, with `openspec/dashboard.html` as the default.
 
 #### Scenario: Create the first dashboard
 - **WHEN** the user asks to generate a dashboard file for a project with an `openspec/` directory and no dashboard exists
@@ -57,7 +57,7 @@ The dashboard SHALL provide a clear visual hierarchy and readable layouts on des
 - **THEN** the Archived tasks and Specs sections SHALL start collapsed, without their lists or document bodies in the live page
 - **AND** first expanding Archived tasks SHALL load one link per archived change, each opening the Proposal page with navigation to the available change documents
 - **AND** first expanding Specs SHALL load links to living specifications only, excluding change delta specs
-- **AND** the dashboard SHALL load each deferred document when requested, including from search or a direct fragment link, without requiring network access
+- **AND** the dashboard SHALL load each deferred document when requested, including from search or a direct fragment link, without requiring external network access
 
 #### Scenario: Find a document from the dashboard
 - **WHEN** the user enters text matching a specification or change document's title or path
@@ -84,11 +84,11 @@ The dashboard SHALL list active changes with at least one completed task first. 
 - **WHEN** the user views the active changes list
 - **THEN** each active change with a valid recorded creation date SHALL show that date beside its entry
 
-### Requirement: Refresh the dashboard on request
-The skill SHALL support explicit update requests and rebuild the dashboard at the same configured path from the current OpenSpec files. On success, it SHALL return the file's location or its existing server URL. If generation fails, it SHALL report the error and preserve the previous dashboard.
+### Requirement: Refresh the offline export on request
+The skill SHALL support explicit offline export updates and rebuild the snapshot at the same configured path from the current OpenSpec files. On success, it SHALL return the file's location. If generation fails, it SHALL report the error and preserve the previous dashboard.
 
 #### Scenario: Refresh after manual edits
-- **WHEN** a user edits OpenSpec files and asks to update the dashboard
+- **WHEN** a user edits OpenSpec files and asks to update the standalone snapshot
 - **THEN** reopening or refreshing the HTML file SHALL show the latest content, including additions, removals, and changed task states
 - **AND** the skill SHALL return the dashboard location
 
@@ -97,7 +97,7 @@ The skill SHALL support explicit update requests and rebuild the dashboard at th
 - **THEN** the skill SHALL report the failure and leave the previous dashboard available
 
 ### Requirement: Serve the dashboard on request
-When a user asks to see, open, or serve the selected project's dashboard, the skill SHALL return the URL of an existing dashboard server for that project or start one when needed. The server SHALL serve only the configured dashboard HTML over HTTP on loopback. Serving an existing dashboard SHALL require only Node.js.
+When a user asks to see, open, or serve the selected project's dashboard, the skill SHALL return the URL of an existing dashboard server for that project or start one when needed. The server SHALL bind to loopback and read the selected project's `openspec/` directory directly. It SHALL expose only the dashboard and read-only dashboard data, not arbitrary files.
 
 #### Scenario: Open a dashboard that is already served
 - **WHEN** the user asks to see the dashboard and its server is running
@@ -105,7 +105,13 @@ When a user asks to see, open, or serve the selected project's dashboard, the sk
 
 #### Scenario: Open a dashboard with no server
 - **WHEN** the user asks to see the dashboard and its server is stopped
-- **THEN** the skill SHALL generate the dashboard if the HTML is missing, start the server, and return its URL
+- **THEN** the skill SHALL start the server and return its URL without creating or reading an HTML export
+
+#### Scenario: Browse live project files
+- **WHEN** the user opens or reloads the served dashboard
+- **THEN** the overview SHALL reflect current change and task counts without embedding Markdown document bodies
+- **AND** expanding Archived tasks or Specs for the first time SHALL request its list from the server
+- **AND** opening a document SHALL render the current file from disk without requiring regeneration
 
 #### Scenario: View from another device
 - **WHEN** the user is on another device

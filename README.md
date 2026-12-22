@@ -1,6 +1,6 @@
 # OpenSpec Dashboard Skill
 
-An [Agent Skills](https://agentskills.io/specification) package that turns a project's OpenSpec files into a self-contained HTML dashboard. Use it from Claude Code, Codex, other skill-enabled agents, or a terminal. Browse specifications, active and archived changes, and task progress. Search documents by title or path.
+An [Agent Skills](https://agentskills.io/specification) package that serves a dashboard directly from a project's `openspec/` directory, with optional standalone HTML export. Use it from Claude Code, Codex, other skill-enabled agents, or a terminal. Browse specifications, active and archived changes, and task progress. Search documents by title or path.
 
 ## Install
 
@@ -57,9 +57,9 @@ Open a project that contains an `openspec/` directory and ask your agent to use 
 Use the openspec-dashboard skill to show this project's OpenSpec dashboard.
 ```
 
-The skill starts a local server when needed and returns its URL. Later requests reuse the running server. Ask your agent to refresh the dashboard after updating the project files or to stop the dashboard when you're done.
+The skill starts a local server when needed and returns its URL. Later requests reuse the running server. Reload the browser after editing files to refresh the overview. The server reads `openspec/` directly, loads documents when opened, and does not create or read a dashboard HTML file. Ask your agent to stop the server when you're done.
 
-To configure a different output path, put it in the project instructions read by your agent, such as `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`. For example, write “Save the OpenSpec dashboard to `reports/openspec.html`.”
+To configure a different offline export path, put it in the project instructions read by your agent, such as `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`. For example, write “Save the OpenSpec dashboard to `reports/openspec.html`.”
 
 ## Use from a terminal
 
@@ -68,13 +68,12 @@ Run these commands from the root of an OpenSpec project. Adjust `skill_dir` to m
 ```sh
 skill_dir="$PWD/.agents/skills/openspec-dashboard"
 
-node "$skill_dir/scripts/generate-dashboard.mjs" --project-root "$PWD"
 node "$skill_dir/scripts/serve-dashboard.mjs" serve --project-root "$PWD"
 node "$skill_dir/scripts/serve-dashboard.mjs" status --project-root "$PWD"
 node "$skill_dir/scripts/serve-dashboard.mjs" stop --project-root "$PWD"
 ```
 
-The default output is `openspec/dashboard.html`, which you can also open directly in a browser. Use `--output reports/openspec.html` with the generator or the `serve` command to use a different repository-relative path.
+For a self-contained offline snapshot, run `node "$skill_dir/scripts/generate-dashboard.mjs" --project-root "$PWD"`. Open `openspec/dashboard.html` directly in a browser, or pass `--output reports/openspec.html` to the generator for a different repository-relative path. Regenerate the snapshot to include later edits.
 
 The server listens on the machine running the skill. To view it from another device, use a forwarded URL. If your forwarding setup needs a fixed port, pass `--port PORT` when starting the server.
 
